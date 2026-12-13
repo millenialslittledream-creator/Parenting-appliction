@@ -19,6 +19,9 @@ router = APIRouter()
 
 HOLD_MINUTES = 15
 US_STATES = r"^[A-Z]{2}$"
+# Unpaid orders hold stock, so limit how much one shopper can tie up.
+MAX_UNITS = 20
+MAX_OPEN_HOLDS = 3
 
 
 def payments_enabled():
@@ -164,7 +167,9 @@ class OrderIn(Cart):
 
 @router.post("/orders")
 def place_order(body: OrderIn, request: Request, db: DB, user: MaybeUser, on: Today):
-    rate_limit(f"order:{client_ip(request)}", 30)
+    rate_limit(f"order:{client_ip(request)}", 10)
+    if sum(i.qty for i in body.items) > MAX_UNITS:
+        raise HTTPException(422, f"One order can hold up to {MAX_UNITS} items.")
     payload = digest(json.dumps(body.model_dump(mode="json", exclude={"idempotency_key"}), sort_keys=True))
     # Serialises a double submit of the same checkout.
     db.execute("select pg_advisory_xact_lock(hashtext(%s))", (body.idempotency_key,))
@@ -174,6 +179,10 @@ def place_order(body: OrderIn, request: Request, db: DB, user: MaybeUser, on: To
         if existing["payload_hash"] != payload:
             raise HTTPException(409, "This checkout was already used. Review your cart and try again.")
         return {"token": existing["access_token"]}
+    held = one(db, "select count(*) as n from orders where email = %s and status = 'pending_payment'"
+                   " and reserved_until > now()", body.email.lower())
+    if held["n"] >= MAX_OPEN_HOLDS:
+        raise HTTPException(429, "You have unpaid orders still holding items. Pay or cancel one first.")
     totals = price(db, body, on, lock=True)
     if totals["total_cents"] != body.expected_total_cents:
         raise HTTPException(409, "A price or rate changed. Review the new total before placing the order.")

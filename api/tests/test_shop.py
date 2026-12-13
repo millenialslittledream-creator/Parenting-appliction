@@ -14,6 +14,8 @@ def variant(guest, slug, sku):
 
 def order_body(guest, variant_id, key="checkout-0001", **extra):
     cart = {"items": [{"variant_id": variant_id, "qty": 1}], "state": "TX", **extra}
+    if "items" in extra:
+        return {**cart, "email": "pat@x.com", "address": ADDRESS, "idempotency_key": key}
     total = guest.post("/quote", cart)["total_cents"]
     return {**cart, "email": "pat@x.com", "address": ADDRESS, "idempotency_key": key, "expected_total_cents": total}
 
@@ -77,6 +79,18 @@ def test_late_payment_after_the_hold_goes_to_staff_and_moves_no_stock():
     order = guest.post(f"/orders/{token}/pay", {"outcome": "succeed", "reference": "late-pay-1"})
     assert order["status"] == "needs_review"
     assert variant(guest, "wooden-stacking-rings", "RNG-1")["available"] == 20
+
+
+def test_one_shopper_cannot_hold_all_the_stock():
+    guest = Adult()
+    ring = variant(guest, "wooden-stacking-rings", "RNG-1")
+    for n in range(3):
+        guest.post("/orders", order_body(guest, ring["id"], f"hold-key-{n}00"))
+    guest.post("/orders", order_body(guest, ring["id"], "hold-key-900"), status=429)
+    big = order_body(guest, ring["id"], "hold-key-901", items=[{"variant_id": ring["id"], "qty": 20},
+                                                              {"variant_id": ring["id"], "qty": 1}])
+    big["expected_total_cents"] = 1
+    guest.post("/orders", {**big, "email": "other@x.com"}, status=422)
 
 
 def test_wishlist_needs_sign_in():
