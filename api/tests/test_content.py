@@ -56,6 +56,14 @@ def test_publish_needs_reviewer_approval_and_edits_keep_the_live_version():
     assert all(i["slug"] != "test-guide" for i in guest.get("/guides?stage=child&point=14")["items"])
 
 
+def test_nobody_reviews_their_own_revision():
+    boss = owner()
+    grant(boss, "reviewer")
+    item = boss.post("/staff/content", ARTICLE)["id"]
+    boss.post(f"/staff/content/{item}/submit", {"revision": 1})
+    boss.post(f"/staff/content/{item}/review", {"revision": 1, "approve": True}, status=403)
+
+
 def grant(person: Adult, role: str):
     import psycopg
     from conftest import ADMIN
