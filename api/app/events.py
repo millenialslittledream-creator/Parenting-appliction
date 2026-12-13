@@ -417,7 +417,8 @@ def preferences(token: str, body: Preferences, db: DB):
     _, guest = invitation(db, token, lock=True)
     if not guest:
         raise HTTPException(403, "Open your personal link to change message settings.")
-    phone = body.phone or guest["phone"]
+    # A guest can add a missing number but not swap one in. A real SMS provider must also confirm it by text.
+    phone = guest["phone"] or body.phone
     if body.sms_ok and not phone:
         raise HTTPException(422, "Add a phone number to receive texts.")
     update(db, "guests", guest["id"], {"email_ok": body.email_ok, "sms_ok": body.sms_ok, "phone": phone})
@@ -425,8 +426,10 @@ def preferences(token: str, body: Preferences, db: DB):
         if not address:
             continue
         if allowed:
-            db.execute("delete from suppressions where channel = %s and recipient = %s", (channel, address.lower()))
+            # Never lifts an opt-out made from another link: the address may belong to someone else.
+            db.execute("delete from suppressions where channel = %s and recipient = %s and source_guest = %s",
+                       (channel, address.lower(), guest["id"]))
         else:
-            db.execute("insert into suppressions (channel, recipient) values (%s, %s) on conflict do nothing",
-                       (channel, address.lower()))
+            db.execute("insert into suppressions (channel, recipient, source_guest) values (%s, %s, %s)"
+                       " on conflict do nothing", (channel, address.lower(), guest["id"]))
     return {"ok": True}

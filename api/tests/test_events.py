@@ -72,6 +72,22 @@ def test_sms_needs_consent_opt_out_wins_and_cancel_closes_replies():
     assert [m["channel"] for m in cancels] == ["sms"]
 
 
+def test_another_guest_link_cannot_undo_an_opt_out():
+    host = Adult("ana@x.com")
+    event = draft(host)
+    lee = host.post(f"/events/{event}/guests", {"name": "Lee", "email": "lee@x.com"})["token"]
+    host.post(f"/events/{event}/publish")
+    Adult().put(f"/rsvp/{lee}/preferences", {"email_ok": False, "sms_ok": False})
+    other = draft(Adult("eve@x.com"))
+    eve = Adult()
+    eve.post("/auth/enter", {"email": "eve@x.com"})
+    link = eve.post(f"/events/{other}/guests", {"name": "Lee again", "email": "lee@x.com"})["token"]
+    eve.post(f"/events/{other}/publish")
+    Adult().put(f"/rsvp/{link}/preferences", {"email_ok": True, "sms_ok": False})
+    result = eve.post(f"/events/{other}/send", {"purpose": "invite", "channels": ["email"]})
+    assert (result["suppressed"], result["sent"]) == (1, 0)
+
+
 def test_premium_needs_payment_and_tips_start_at_zero():
     host = Adult("ana@x.com")
     event = draft(host, "shower-linen")

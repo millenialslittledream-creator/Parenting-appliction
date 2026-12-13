@@ -182,6 +182,7 @@ create table messages (
 create table suppressions (
   channel text not null,
   recipient text not null,
+  source_guest uuid, -- only the guest link that opted out may opt back in
   at timestamptz not null default now(),
   primary key (channel, recipient)
 );

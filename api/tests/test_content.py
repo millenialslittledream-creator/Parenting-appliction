@@ -38,7 +38,6 @@ def test_publish_needs_reviewer_approval_and_edits_keep_the_live_version():
     boss.post(f"{path}/publish", {"revision": 1}, status=409)
     boss.post(f"{path}/submit", {"revision": 1})
     boss.post(f"{path}/review", {"revision": 1, "approve": True}, status=403)  # owner is not a reviewer
-    boss.post("/staff/roles", {"email": "boss@x.com", "role": "reviewer"}, status=404)  # arrives with F10
     reviewer = Adult("rev@x.com", "Dr Rev")
     grant(reviewer, "reviewer")
     reviewer.post(f"{path}/review", {"revision": 1, "approve": True})
