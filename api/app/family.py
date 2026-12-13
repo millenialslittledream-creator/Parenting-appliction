@@ -1,4 +1,5 @@
 """F01 accounts, profiles and the partner link. F03 pause and transitions."""
+import os
 from datetime import date
 from typing import Literal
 from uuid import UUID
@@ -23,9 +24,13 @@ class Enter(BaseModel):
 
 @router.post("/auth/enter")
 def enter(body: Enter, request: Request, response: Response, db: DB):
-    """Email-only sign in (owner's choice for now). Real authentication replaces this endpoint."""
-    rate_limit(f"enter:{client_ip(request)}", 30)
+    """Email-only sign in, with no proof the caller owns the address (owner's choice for the preview).
+    Off unless PASSWORDLESS_LOGIN=on. Real authentication replaces this endpoint before real families."""
+    if os.environ.get("PASSWORDLESS_LOGIN") != "on":
+        raise HTTPException(503, "Sign-in is turned off on this site.")
     email = body.email.strip().lower()
+    rate_limit(f"enter:{client_ip(request)}", 30)
+    rate_limit(f"enter-email:{email}", 10)
     user = one(db, "select * from users where email = %s", email)
     if not user:
         if not body.name:

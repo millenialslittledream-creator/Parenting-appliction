@@ -138,8 +138,10 @@ def rate_limit(key: str, limit: int, window_seconds: int = 600):
 
 
 def client_ip(request: Request) -> str:
-    forwarded = request.headers.get("x-forwarded-for", "")
-    return forwarded.split(",")[0].strip() or (request.client.host if request.client else "unknown")
+    # Vercel's edge overwrites x-real-ip. Anywhere else the caller controls that header, so ignore it.
+    if os.environ.get("VERCEL") and request.headers.get("x-real-ip"):
+        return request.headers["x-real-ip"]
+    return request.client.host if request.client else "unknown"
 
 
 def audit(db, actor_id, action: str, entity: str, entity_id):

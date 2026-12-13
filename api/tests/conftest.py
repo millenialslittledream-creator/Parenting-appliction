@@ -20,6 +20,7 @@ if "supabase" in ADMIN:
 # The API connects as the least-privilege role, exactly as in production.
 os.environ["DATABASE_URL"] = ADMIN.replace("postgres:test@", "parenting_app:apptest@")
 os.environ["STAFF_CODE"] = "test-staff-code"
+os.environ["PASSWORDLESS_LOGIN"] = "on"
 
 from fastapi.testclient import TestClient  # noqa: E402
 

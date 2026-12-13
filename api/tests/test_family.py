@@ -29,6 +29,19 @@ def test_sign_in_needs_name_once_and_guests_are_anonymous():
     assert again.get("/me") == {"user": None}
 
 
+def test_email_only_sign_in_is_off_unless_switched_on(monkeypatch):
+    monkeypatch.delenv("PASSWORDLESS_LOGIN")
+    Adult().post("/auth/enter", {"email": "a@x.com", "name": "A"}, status=503)
+
+
+def test_a_spoofed_address_header_does_not_reset_the_limit():
+    guest = Adult()
+    codes = [guest.http.post("/api/auth/enter", json={"email": f"p{i}@x.com", "name": "p"},
+                             headers={"x-forwarded-for": f"10.0.0.{i}", "x-real-ip": f"10.0.1.{i}"}).status_code
+             for i in range(31)]
+    assert codes[-1] == 429
+
+
 def test_invite_only_the_intended_email_and_resend_replaces_link():
     ana, ben, eve = Adult("ana@x.com", "Ana"), Adult("ben@x.com", "Ben"), Adult("eve@x.com", "Eve")
     old = ana.post("/invites", {"email": "ben@x.com"})["path"].rsplit("/", 1)[1]
