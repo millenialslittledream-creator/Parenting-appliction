@@ -1,8 +1,8 @@
 # Owner planning documents. The GitHub repo is public, so they stay local.
 *.docx
 *.pdf
-Plan/
-docs/
+/Plan/
+/docs/
 
 node_modules/
 .next/
