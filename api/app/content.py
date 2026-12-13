@@ -143,9 +143,10 @@ def review(content_id: UUID, body: Review, db: DB, staff: dict = require("review
     row = locked(db, content_id, body.revision)
     if row["status"] != "in_review":
         raise HTTPException(409, "This revision is not waiting for review.")
-    if one(db, "select 1 from content_log where content_id = %s and revision = %s and actor_id = %s"
-               " and action in ('drafted', 'edited', 'review_requested')", content_id, row["revision"], staff["id"]):
-        raise HTTPException(403, "Someone other than the person who wrote this revision has to review it.")
+    if one(db, "select 1 from content_log where content_id = %s and actor_id = %s"
+               " and (action in ('drafted', 'edited') or (action = 'review_requested' and revision = %s))",
+           content_id, staff["id"], row["revision"]):
+        raise HTTPException(403, "Someone who has not written any of this article has to review it.")
     status = "approved" if body.approve else "changes_requested"
     db.execute("update content set status = %s, review_note = %s, reviewer = case when %s then %s end,"
                " reviewed_on = case when %s then current_date end where id = %s",

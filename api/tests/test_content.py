@@ -62,6 +62,12 @@ def test_nobody_reviews_their_own_revision():
     item = boss.post("/staff/content", ARTICLE)["id"]
     boss.post(f"/staff/content/{item}/submit", {"revision": 1})
     boss.post(f"/staff/content/{item}/review", {"revision": 1, "approve": True}, status=403)
+    # A later revision by someone else still carries the first author's words.
+    writer = Adult("writer@x.com", "Writer")
+    grant(writer, "editor")
+    writer.put(f"/staff/content/{item}", {**ARTICLE, "title": "Edited by another", "revision": 1})
+    writer.post(f"/staff/content/{item}/submit", {"revision": 2})
+    boss.post(f"/staff/content/{item}/review", {"revision": 2, "approve": True}, status=403)
 
 
 def grant(person: Adult, role: str):
