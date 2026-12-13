@@ -426,7 +426,7 @@ def preferences(token: str, body: Preferences, db: DB):
         if not address:
             continue
         if allowed:
-            # Never lifts an opt-out made from another link: the address may belong to someone else.
+            # Removes only this link's opt-out; the address stays blocked while any other row remains.
             db.execute("delete from suppressions where channel = %s and recipient = %s and source_guest = %s",
                        (channel, address.lower(), guest["id"]))
         else:

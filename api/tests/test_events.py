@@ -88,6 +88,25 @@ def test_another_guest_link_cannot_undo_an_opt_out():
     assert (result["suppressed"], result["sent"]) == (1, 0)
 
 
+def test_opting_out_first_does_not_let_a_link_lift_a_later_opt_out():
+    """One row per link: the address stays blocked while anyone's opt-out remains."""
+    eve = Adult("eve@x.com")
+    theirs = draft(eve)
+    eve_link = eve.post(f"/events/{theirs}/guests", {"name": "Lee", "email": "lee@x.com"})["token"]
+    eve.post(f"/events/{theirs}/publish")
+    Adult().put(f"/rsvp/{eve_link}/preferences", {"email_ok": False, "sms_ok": False})
+
+    host = Adult("ana@x.com")
+    event = draft(host)
+    lee = host.post(f"/events/{event}/guests", {"name": "Lee", "email": "lee@x.com"})["token"]
+    host.post(f"/events/{event}/publish")
+    Adult().put(f"/rsvp/{lee}/preferences", {"email_ok": False, "sms_ok": False})
+
+    Adult().put(f"/rsvp/{eve_link}/preferences", {"email_ok": True, "sms_ok": False})
+    result = eve.post(f"/events/{theirs}/send", {"purpose": "invite", "channels": ["email"]})
+    assert (result["suppressed"], result["sent"]) == (1, 0)
+
+
 def test_premium_needs_payment_and_tips_start_at_zero():
     host = Adult("ana@x.com")
     event = draft(host, "shower-linen")
