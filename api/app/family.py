@@ -125,8 +125,8 @@ def delete_me(body: DeleteMe, response: Response, db: DB, user: User):
     if body.confirm_email.strip().lower() != user["email"]:
         raise HTTPException(422, "Type your email exactly to confirm deletion.")
     if others_records_on(db, user["id"]):
-        raise HTTPException(409, "Your partner has records on a profile you own. Ask them to remove those first,"
-                                 " or contact support.")
+        raise HTTPException(409, "Your partner has records on a profile you own. Unlink first, so they keep their"
+                                 " own copy, then delete.")
     # Orders stay as transaction records without the account. Everything else cascades.
     db.execute("delete from users where id = %s", (user["id"],))
     response.delete_cookie(COOKIE)
@@ -299,11 +299,25 @@ def unlink_preview(db: DB, user: User):
     return counts
 
 
+def keep_records_on_own_profiles(db, creator_id, other_id):
+    """A record stays with its creator. Give the creator a copy of any profile they were writing on,
+    so nothing keeps pointing across the two accounts after unlinking."""
+    for row in many(db, "select distinct p.id from records r join profiles p on p.id = r.profile_id"
+                        " where r.owner_id = %s and p.owner_id = %s", creator_id, other_id):
+        copy = one(db, "insert into profiles (owner_id, kind, name, due_date, birth_date, status)"
+                       " select %s, kind, name, due_date, birth_date, status from profiles where id = %s returning id",
+                   creator_id, row["id"])
+        db.execute("update records set profile_id = %s where profile_id = %s and owner_id = %s",
+                   (copy["id"], row["id"], creator_id))
+
+
 @router.post("/family/unlink")
 def unlink(db: DB, user: User):
-    link_id, _ = partner_of(db, user["id"])
+    link_id, partner_id = partner_of(db, user["id"])
     if not link_id:
         raise HTTPException(409, "You have no linked partner.")
+    keep_records_on_own_profiles(db, user["id"], partner_id)
+    keep_records_on_own_profiles(db, partner_id, user["id"])
     db.execute("update records set shared_link_id = null, revision = revision + 1 where shared_link_id = %s",
                (link_id,))
     # A task keeps its creator. Drop its pointer to a profile that creator can no longer see.

@@ -59,6 +59,17 @@ def test_future_dose_rejected_and_unlink_revokes_sharing_even_after_relink():
     assert ben.get("/records") == []
 
 
+def test_after_unlink_each_adult_keeps_records_on_their_own_profile_copy():
+    ana, ben, child = household()
+    ben.post("/records", {"profile_id": child["id"], "kind": "milestone", "title": "Waved"})
+    ana.post("/family/unlink")
+    ana.patch(f"/profiles/{child['id']}", {"revision": 1, "name": "Renamed later"})
+    assert [(r["title"], r["profile_name"]) for r in ben.get("/records")] == [("Waved", "Maya")]
+    assert ben.get("/me")["profiles"][0]["id"] != child["id"]
+    ana.delete(f"/profiles/{child['id']}")
+    assert len(ben.get("/records")) == 1
+
+
 def test_profile_with_partner_records_cannot_be_deleted():
     ana, ben, child = household()
     ben.post("/records", {"profile_id": child["id"], "kind": "milestone", "title": "Waved"})
