@@ -23,7 +23,7 @@ function Fee({ data, reload }: Part) {
         reload();
       }}
     >
-      <p className="muted">{due ? "This design is paid." : "This design is free. A tip is optional."} Payment is simulated.</p>
+      <p className="muted">{due ? "This is a paid design." : "This design is free. A tip is optional."} Payment is simulated.</p>
       <Field label="Tip in dollars (optional)">
         <input className="input" type="number" name="tip" min={0} max={200} step="0.01" defaultValue={0} />
       </Field>
@@ -42,7 +42,7 @@ function Design({ data, reload }: Part) {
       <p className="muted">Your brief: {design.brief}</p>
       {design.price_cents !== null && (
         <p className="text-sm">
-          Price {money(design.price_cents)}, {left} revisions left, about {design.turnaround_days} days.
+          Price {money(design.price_cents)}, {left} {left === 1 ? "revision" : "revisions"} left, about {design.turnaround_days} days.
         </p>
       )}
       {design.proof_text && (

@@ -10,6 +10,7 @@
 **Status**: Live at https://little-dream-two.vercel.app, not yet connected to the database.
 **What was done**: Pushed to GitHub, created the Vercel project `little-dream` (auto-deploys from `main`), set `PASSWORDLESS_LOGIN=on`. Fixed `/plan` returning 404 because the `Plan/` ignore rule also matched `web/app/plan`. All routes and `/api/health` return 200; data endpoints return 503 until `DATABASE_URL` is set.
 **Files changed**: `.gitignore`, `web/app/plan/page.tsx`, `api/.python-version`
+**Also tested locally**: partner invite, shared to-dos, sharing and hiding a record, unlinking, wishlist, and the custom design flow (quote, proof, changes, approval, test payment, publish). All passed; two wording slips fixed.
 **Next steps**:
 1. Run `db/migrations/002_app_role.sql` in Supabase and set a password for `parenting_app`.
 2. In Vercel set `DATABASE_URL`, `STAFF_CODE`, `CRON_SECRET`, then redeploy.
