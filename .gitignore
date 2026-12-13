@@ -1,0 +1,23 @@
+# Owner planning documents. The GitHub repo is public, so they stay local.
+*.docx
+*.pdf
+Plan/
+docs/
+
+node_modules/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.env
+.env.*
+!.env.example
+.vercel/
+.claude/
+graphify-out/
+CLAUDE.md
+sync_graph.py
